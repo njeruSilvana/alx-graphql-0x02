@@ -1,52 +1,58 @@
-# alx-graphql-0x01 — GraphQL Integration with Next.js & Apollo Client
+# alx-graphql-0x02 — Rick and Morty Episode Explorer (Full App)
 
 ## Project Description
 
-This repository contains the initial setup of a **Next.js application with TypeScript** that is configured to communicate with the Rick and Morty GraphQL API using **Apollo Client**. This is the first step toward building a fully functional, data-driven React application powered by GraphQL.
+This repository is the completed, fully functional **Rick and Morty Episode Explorer** application. It builds directly on top of `alx-graphql-0x01` by adding TypeScript interfaces, a reusable episode card component, and a fully interactive home page that fetches, displays, and paginates episodes live from the Rick and Morty GraphQL API.
 
 ---
 
 ## What Was Done
 
-### 1. Project Bootstrapping
-A new Next.js project was created using `create-next-app` with the following options enabled out of the box:
-- **TypeScript** — Adds static type checking to the codebase, catching errors at compile time.
-- **ESLint** — Enforces consistent code style and flags potential bugs.
-- **Tailwind CSS** — Provides utility-first CSS classes for rapid, clean UI styling.
+### 1. TypeScript Interfaces (`interfaces/index.ts`)
+Strongly typed interfaces were defined to describe the shape of data returned by the GraphQL API:
 
-### 2. Apollo Client Installation
-The following packages were installed to enable GraphQL communication:
-- `@apollo/client` — The main Apollo Client library that handles GraphQL queries, caching, and state management.
-- `graphql` — The core GraphQL library required as a peer dependency by Apollo.
-- `@types/graphql` — TypeScript type definitions for the GraphQL library.
+- **`InfoProps`** — Describes the pagination metadata returned by the API, including `pages` (total number of pages), `next`, `prev`, and `count` (total number of episodes).
+- **`EpisodeProps`** — Describes the full shape of an episode object, including its `id`, `name`, `air_date`, `episode` code, and nested `info` object.
+- **`EpisodeCardProps`** — A derived type created using TypeScript's `Pick` utility. It extracts only the fields needed by the episode card component (`id`, `name`, `air_date`, `episode`), keeping components decoupled from the full data model.
 
-### 3. Apollo Client Configuration (`graphql/apolloClient.ts`)
-An Apollo Client instance was created and configured with:
-- An **HttpLink** pointing to the Rick and Morty GraphQL endpoint (`https://rickandmortyapi.com/graphql`).
-- An **InMemoryCache** to automatically cache query results locally, reducing redundant network requests.
+### 2. Episode Card Component (`components/common/EpisodeCard.tsx`)
+A reusable, presentational React component was created to display a single episode. It receives episode data as props and renders:
+- The **episode name** as a heading.
+- The **episode code** (e.g., `S01E01`) as a styled badge.
+- The **air date** as a subtitle.
+- A subtle **hover scale animation** to add interactivity.
 
-### 4. GraphQL Query Definition (`graphql/queries.ts`)
-A reusable GraphQL query (`GET_EPISODES`) was defined using the `gql` tag from Apollo. This query:
-- Accepts optional `page` and `filter` variables for pagination and filtering.
-- Fetches episode metadata via the `info` field (`pages`, `next`, `prev`, `count`).
-- Fetches the actual episode data via the `results` field (`id`, `name`, `air_date`, `episode`).
+### 3. Home Page with Live Data & Pagination (`pages/index.tsx`)
+The main page of the application was built with the following features:
 
-### 5. ApolloProvider Setup (`pages/_app.tsx`)
-The root `_app.tsx` file was updated to wrap the entire application with `ApolloProvider`. This makes the Apollo Client instance available to every component in the app via React's context API, so any component can run GraphQL queries without needing to pass the client around manually.
+- **Data fetching** — The `useQuery` hook from Apollo Client executes the `GET_EPISODES` query, which was defined in the previous phase. It returns `loading`, `error`, `data`, and a `refetch` function.
+- **Pagination state** — A `useState` hook manages the current `page` number. A `useEffect` hook watches for changes to `page` and calls `refetch()` to reload data from the API whenever the page changes.
+- **Responsive grid layout** — Episodes are displayed in a responsive CSS grid (1 column on mobile, up to 4 columns on large screens) using Tailwind CSS utility classes.
+- **Previous / Next buttons** — Two styled buttons allow the user to navigate between pages. They are bounded by `1` and `info.pages` so the user cannot go below page 1 or beyond the last page.
+- **Header and Footer** — A clean, styled header displays the app title and a tagline. A footer sits at the bottom of the page.
+- **Loading and error states** — If data is still being fetched, a "Loading..." message is shown. If the query fails, an "Error" message is displayed.
+
+### 4. Styling
+The entire UI is styled using **Tailwind CSS** with a custom teal and light-grey color palette. Buttons and cards include smooth hover transitions and scale effects for a polished, modern feel.
 
 ---
 
 ## Project Structure
 
 ```
-alx-graphql-0x01/
+alx-graphql-0x02/
 └── alx-rick-and-morty-app/
+    ├── components/
+    │   └── common/
+    │       └── EpisodeCard.tsx       # Reusable episode card component
     ├── graphql/
-    │   ├── apolloClient.ts       # Apollo Client instance & configuration
-    │   └── queries.ts            # Reusable GraphQL query definitions
+    │   ├── apolloClient.ts           # Apollo Client instance (from 0x01)
+    │   └── queries.ts                # GET_EPISODES query (from 0x01)
+    ├── interfaces/
+    │   └── index.ts                  # TypeScript interfaces & types
     ├── pages/
-    │   ├── _app.tsx              # App entry point wrapped with ApolloProvider
-    │   └── index.tsx             # Default Next.js landing page
+    │   ├── _app.tsx                  # ApolloProvider wrapper (from 0x01)
+    │   └── index.tsx                 # Main page — fetches & displays episodes
     ├── public/
     ├── styles/
     │   └── globals.css
@@ -59,15 +65,28 @@ alx-graphql-0x01/
 
 ---
 
+## How It Works (Data Flow)
+
+1. The app loads and `pages/index.tsx` renders.
+2. `useQuery` fires the `GET_EPISODES` query with `page: 1` as the default variable.
+3. Apollo Client sends the query to `https://rickandmortyapi.com/graphql`.
+4. The API responds with a list of episodes and pagination info.
+5. The component maps over `results` and renders one `EpisodeCard` per episode.
+6. When the user clicks **Next**, `setPage` increments the page number.
+7. `useEffect` detects the change and calls `refetch()`, which re-executes the query with the new page number.
+8. The grid updates with the new set of episodes.
+
+---
+
 ## Technologies Used
 
 | Technology | Purpose |
 |---|---|
-| **Next.js** | React framework — handles routing, SSR, and build optimizations |
-| **TypeScript** | Static typing for safer, more maintainable code |
-| **Apollo Client** | GraphQL client — executes queries and manages local cache |
-| **Tailwind CSS** | Utility-first CSS framework for styling |
-| **ESLint** | Linting tool to catch bugs and enforce code style |
+| **Next.js** | React framework with routing and SSR |
+| **TypeScript** | Static typing for interfaces and type safety |
+| **Apollo Client** | Executes GraphQL queries and caches results |
+| **Tailwind CSS** | Utility-first styling framework |
+| **React Hooks** | `useState`, `useEffect`, and `useQuery` manage state and side effects |
 
 ---
 
@@ -79,7 +98,7 @@ npm install
 npm run dev
 ```
 
-Then open `http://localhost:3000` in your browser. At this stage the app will display the default Next.js page — the Apollo wiring is in place and ready for the next phase of development.
+Open `http://localhost:3000` in your browser. You should see a styled page titled **"Rick and Morty Episodes"** displaying episode cards with working Previous and Next pagination.
 
 ---
 
@@ -90,4 +109,5 @@ https://rickandmortyapi.com/graphql
 ```
 
 ## Author
-Silvana Njeru
+
+[Your Name]
